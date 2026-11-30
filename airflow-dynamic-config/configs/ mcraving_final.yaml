@@ -82,3 +82,5 @@ actions:
         backoff_strategy: "fixed"
         max_messages: 3
         max_messages_units: "day"
+        max_messages_period: "calendar"  # "calendar" = resets at midnight; "rolling" = last 24h
+        timezone: "Europe/London"                  # midnight is taken in this timezone (calendar only)
