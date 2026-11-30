@@ -73,7 +73,7 @@ class KafkaWatcher:
         )
 
     def build_asset(self, asset_name: str) -> Asset:
-        logger.info(
+        logger.debug(
             "Building Kafka watcher asset '%s' topics=%s keys=%s",
             asset_name, self.topics, self.keys,
         )

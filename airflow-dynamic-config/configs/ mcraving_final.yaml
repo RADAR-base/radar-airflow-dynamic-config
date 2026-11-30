@@ -15,6 +15,7 @@ intermediate_results_storage:
     conn_id: timescale_staging
     table_prefix: craving_prediction
     hypertable: false
+    retention_time: 14
 
 watchers:
   - name: craving_prediction_watcher

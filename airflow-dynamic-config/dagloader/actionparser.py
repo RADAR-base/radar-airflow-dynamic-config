@@ -222,15 +222,15 @@ class ActionOperator(BaseOperator):
             for datum in filtered:
                 single_data = datum
                 report = self.action_parser.producer_function(single_data)
-                logger.info(
+                logger.debug(
                     f"Action {self.action_parser.action_name} "
                     f"produced report: {report}"
                 )
                 self.writer.write(report)
-                logger.info(
-                    f"Report for action {self.action_parser.action_name} "
-                    f"sent to Kafka topic: {self.writer.topic}"
-                )
+            logger.info(
+                f"Action {self.action_parser.action_name} sent "
+                f"{len(filtered)} report(s) to Kafka topic: {self.writer.topic}"
+            )
         else:
             report = self.action_parser.producer_function(data)
             logger.debug(
@@ -238,7 +238,7 @@ class ActionOperator(BaseOperator):
                 f"produced report: {report}"
             )
             self.writer.write(report)
-            logger.debug(
-                f"Report for action {self.action_parser.action_name} "
-                f"sent to Kafka topic: {self.writer.topic}"
+            logger.info(
+                f"Action {self.action_parser.action_name} sent 1 report "
+                f"to Kafka topic: {self.writer.topic}"
             )

@@ -160,7 +160,7 @@ class PipelineEnvironment:
     def ensure(self) -> str:
         """Return the env's interpreter, building the env on first use."""
         if self.is_ready():
-            logger.info(f"Reusing environment '{self.name}' at {self.env_dir()}")
+            logger.debug(f"Reusing environment '{self.name}' at {self.env_dir()}")
             return self.python_executable()
 
         lock_path = os.path.join(self.base_dir, self.name, '.lock')
@@ -179,8 +179,10 @@ class PipelineEnvironment:
         env = {**os.environ, 'UV_LINK_MODE': os.environ.get('UV_LINK_MODE', 'copy')}
         proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, env=env)
+        # Installer output is only interesting when the command fails.
+        level = logging.ERROR if proc.returncode != 0 else logging.DEBUG
         for line in proc.stdout.splitlines():
-            logger.info(f"[env:{self.name}] {line}")
+            logger.log(level, f"[env:{self.name}] {line}")
         if proc.returncode != 0:
             raise PipelineEnvironmentError(
                 f"Command failed ({proc.returncode}) while building environment "

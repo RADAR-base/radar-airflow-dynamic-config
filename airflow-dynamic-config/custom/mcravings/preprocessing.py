@@ -73,7 +73,7 @@ class PreprocessingTaskProcessor():
             # provide history.
             ordered = sorted(participant_records, key=_record_start)
             latest_records = [ordered[-1]]
-            logger.info(
+            logger.debug(
                 f"Participant {participant_id}: {len(ordered)} records "
                 f"(1 latest, {len(ordered) - 1} past)"
             )
@@ -105,4 +105,8 @@ class PreprocessingTaskProcessor():
             )
 
         preprocessed_data = pd.concat(frames, ignore_index=True)
+        logger.info(
+            f"Built {len(preprocessed_data)} feature rows for "
+            f"{len(frames)} of {len(by_participant)} participants"
+        )
         return preprocessed_data.to_dict(orient='records')

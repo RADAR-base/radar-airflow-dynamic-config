@@ -36,8 +36,13 @@ class PredictionTaskProcessor():
         # if multiple true predictions exist for a participant, keep the latest window's prediction only
         prediction_df = df.loc[df['prediction'] == 1]
         prediction_df = prediction_df.loc[prediction_df.groupby('participant_id')['window_start'].idxmax()]
-        logger.info(f"Predicted craving for participants {prediction_df['participant_id'].values} for timestamps {prediction_df['window_start'].values}")
+        logger.debug(f"Predicted craving for participants {prediction_df['participant_id'].values} for timestamps {prediction_df['window_start'].values}")
+        candidates = len(prediction_df)
         prediction_df = prediction_df.loc[prediction_df['window_start'] > pd.Timestamp.now(tz='UTC') - pd.Timedelta(minutes=45)]
+        logger.info(
+            f"Scored {len(df)} feature rows; {candidates} participant(s) "
+            f"predicted craving, {len(prediction_df)} within the last 45 minutes"
+        )
         # Airflow-side steps (condition, notification, backoff) decode this
         # result with Airflow's own pandas, which can differ from this env's.
         # Return plain Python types so it loads anywhere.

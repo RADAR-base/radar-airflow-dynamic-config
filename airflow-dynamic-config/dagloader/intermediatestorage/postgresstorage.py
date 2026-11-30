@@ -96,7 +96,7 @@ class PostgresStorage(Storage):
         keep = MAX_IDENTIFIER_LENGTH - _HASH_LENGTH - 1
         head = encoded[:keep].decode('utf-8', 'ignore').rstrip('_')
         shortened = f"{head}_{digest}"
-        logger.info(
+        logger.debug(
             f"Identifier '{value}' exceeds Postgres' "
             f"{MAX_IDENTIFIER_LENGTH}-byte limit; using '{shortened}'."
         )

@@ -128,5 +128,9 @@ class TaskOperator(BaseOperator):
             for upstream in upstreams
         }
         result = self.processor.execute(data=data, **execute_kwargs)
-        logger.info(f"Task '{name}' executed with result: {result}")
+        size = len(result) if hasattr(result, '__len__') else None
+        logger.info(
+            f"Task '{name}' executed; result is {type(result).__name__}"
+            + (f" with {size} items" if size is not None else "")
+        )
         self.intermediate_storage.save(name, result)

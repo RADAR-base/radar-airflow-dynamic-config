@@ -22,8 +22,8 @@ def load_all_dags():
     current_dir = os.path.dirname(os.path.abspath(__file__))
     configs_dir = os.path.join(current_dir, 'configs')
     config_files = glob.glob(os.path.join(configs_dir, '*.yaml'))
-    logger.info(f"Looking for config files in: {configs_dir}")
-    logger.info(f"Found config files: {config_files}")
+    logger.debug(f"Looking for config files in: {configs_dir}")
+    logger.debug(f"Found config files: {config_files}")
     dags_dict = {}
     for config_file in config_files:
         try:

@@ -91,9 +91,10 @@ class DataReaderOperator(BaseOperator):
         key_filters = self._collect_key_filters(context)
         if key_filters:
             logger.info(
-                f"Data source '{self.source_name}' filtering to matched keys: "
-                f"{key_filters}"
+                f"Data source '{self.source_name}' filtering to "
+                f"{len(key_filters)} matched key(s)"
             )
+            logger.debug(f"Matched keys for '{self.source_name}': {key_filters}")
             reader_kwargs['key_filters'] = key_filters
         reader = DataReaderFactory.get_data_reader(
             self.source_type, **reader_kwargs
