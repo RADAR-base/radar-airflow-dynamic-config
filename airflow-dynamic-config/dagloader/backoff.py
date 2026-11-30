@@ -70,6 +70,7 @@ class BackoffFilter:
         self.window: Optional[timedelta] = None
         self.max_messages: Optional[int] = None
         self.message_window: Optional[timedelta] = None
+        self.message_units: str = "day"
         self.apply_retention_policy = self._parse_apply_retention_policy(
             action_name
         )
@@ -148,6 +149,7 @@ class BackoffFilter:
                 return
         self.max_messages = raw_max
         self.message_window = unit
+        self.message_units = str(raw_units).lower() if raw_units else "day"
 
     @staticmethod
     def _coerce_datetime(value: Any) -> Optional[datetime]:
@@ -210,20 +212,38 @@ class BackoffFilter:
             return None
         return str(value)
 
-    def _is_backed_off(self, timestamps: List[datetime], now: datetime) -> bool:
-        """Return True if the key should be skipped given its fire history."""
+    def _backoff_reasons(self, timestamps: List[datetime],
+                         now: datetime) -> List[str]:
+        """Return why the key should be skipped; empty if it may fire."""
+        reasons: List[str] = []
         if not timestamps:
-            return False
+            return reasons
         # Interval check: minimum gap since the most recent message.
-        if self.window is not None and now < self._next_allowed(timestamps[-1]):
-            return True
+        if self.window is not None:
+            next_allowed = self._next_allowed(timestamps[-1])
+            if now < next_allowed:
+                reasons.append(
+                    f"interval: last message at {timestamps[-1].isoformat()}, "
+                    f"minimum gap is {self.window}, next allowed at "
+                    f"{next_allowed.isoformat()}"
+                )
         # Max-messages check: cap within the rolling unit window.
         if self.max_messages is not None and self.message_window is not None:
             cutoff = now - self.message_window
-            recent = sum(1 for ts in timestamps if ts > cutoff)
-            if recent >= self.max_messages:
-                return True
-        return False
+            recent = [ts for ts in timestamps if ts > cutoff]
+            if len(recent) >= self.max_messages:
+                # A slot frees up once enough of the recent messages age out
+                # of the rolling window to drop below the cap.
+                next_allowed = (
+                    recent[len(recent) - self.max_messages]
+                    + self.message_window
+                )
+                reasons.append(
+                    f"max_messages: {len(recent)} message(s) sent in the last "
+                    f"{self.message_units} (limit {self.max_messages}), "
+                    f"next allowed at {next_allowed.isoformat()}"
+                )
+        return reasons
 
     def _prune(self, timestamps: List[datetime], now: datetime) -> List[datetime]:
         """Drop timestamps no longer needed by any active limit."""
@@ -258,7 +278,13 @@ class BackoffFilter:
                 passed.append(item)
                 continue
             timestamps = self._prune(state.get(key_value, []), now)
-            if self._is_backed_off(timestamps, now):
+            reasons = self._backoff_reasons(timestamps, now)
+            if reasons:
+                logger.info(
+                    f"Backoff for action '{self.action_name}': skipping "
+                    f"{self.backoff_key}='{key_value}' because "
+                    f"{'; '.join(reasons)}."
+                )
                 skipped += 1
                 state[key_value] = timestamps
                 continue
@@ -270,7 +296,7 @@ class BackoffFilter:
             logger.info(
                 f"Backoff for action '{self.action_name}' skipped {skipped} "
                 f"of {len(items)} items (interval={self.window}, "
-                f"max_messages={self.max_messages} per {self.message_window})."
+                f"max_messages={self.max_messages} per {self.message_units})."
             )
         if passed:
             self._save_state(state)
